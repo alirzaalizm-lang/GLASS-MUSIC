@@ -127,7 +127,6 @@ data class AppStrings(
     val glassSection get() = if (fa) "جلوه‌های شیشه" else "Glass Effects"
     val displaySection get() = if (fa) "نمایش و حالت افقی" else "Display & Landscape"
     val languageSection get() = if (fa) "زبان" else "Language"
-    val language get() = if (fa) "زبان" else "Language"
     val english get() = "English"
     val persian get() = "فارسی"
     val playbackSection get() = if (fa) "پخش" else "Playback"

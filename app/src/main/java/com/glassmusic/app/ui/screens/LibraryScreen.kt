@@ -248,7 +248,7 @@ fun LibraryScreen(
                             }
                             LibraryTab.ALBUMS -> LazyVerticalGrid(
                                 columns = GridCells.Adaptive(150.dp),
-                                contentPadding = PaddingValues(horizontal = 14.dp, bottom = 120.dp),
+                                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 120.dp),
                             ) {
                                 items(state.albumGroups, key = { "${it.id}-${it.name}" }) { album ->
                                     ArtworkTile(
