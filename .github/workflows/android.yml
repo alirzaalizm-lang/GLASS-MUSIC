@@ -54,10 +54,24 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-daemon --console=plain 2>&1 | tee /tmp/assemble.log || {
+            grep -E "^e: |error:|What went wrong|FAILURE|Execution failed|Caused by" /tmp/assemble.log | head -60 | while IFS= read -r line; do
+              echo "::error::${line//'%'/'%25'}"
+            done
+            exit 1
+          }
 
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee /tmp/test.log || {
+            grep -E "^e: |error:|What went wrong|FAILURE|Execution failed|FAILED|Caused by" /tmp/test.log | head -60 | while IFS= read -r line; do
+              echo "::error::${line//'%'/'%25'}"
+            done
+            exit 1
+          }
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
