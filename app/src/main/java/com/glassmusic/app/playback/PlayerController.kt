@@ -250,7 +250,27 @@ class PlayerController(private val context: Context) {
     }
 
     fun restorePlayback(song: Song, positionMs: Long) {
-        playSongs(listOf(song), 0, positionMs)
+        SongStore.put(song)
+        val item = song.toMediaItem()
+        val c = controller
+        if (c == null) {
+            pendingPlay = PendingPlay(listOf(song), 0, positionMs)
+            connect()
+            return
+        }
+        // Restore queue/position without unexpectedly auto-playing on app launch.
+        c.setMediaItem(item, positionMs)
+        c.prepare()
+        PlaybackStateHolder.update {
+            it.copy(
+                currentSong = song,
+                currentQueue = listOf(song),
+                currentIndex = 0,
+                positionMs = positionMs.coerceAtLeast(0),
+                durationMs = song.durationMs,
+                isPlaying = false,
+            )
+        }
     }
 
     fun togglePlayPauseAtIndex(index: Int) {

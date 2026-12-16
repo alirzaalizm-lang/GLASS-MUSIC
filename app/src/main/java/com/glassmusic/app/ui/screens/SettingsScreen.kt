@@ -1,6 +1,9 @@
 package com.glassmusic.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.glassmusic.app.BuildConfig
@@ -142,6 +147,10 @@ fun SettingsScreen(
                 label = strings.clock24h,
                 checked = settings.display.clock24Hour,
             ) { value -> onDisplay { it.copy(clock24Hour = value) } }
+            ToggleRow(
+                label = strings.landscapeMode,
+                checked = settings.display.landscapeAlwaysOn,
+            ) { value -> onDisplay { it.copy(landscapeAlwaysOn = value) } }
         }
         Spacer(Modifier.height(10.dp))
 
@@ -213,6 +222,8 @@ fun SettingsScreen(
 
         SettingsCard(strings.privacySection, Icons.Filled.Lock) {
             Text(strings.privacyText, style = MaterialTheme.typography.bodyMedium, color = GlassColors.TextSecondary)
+            Spacer(Modifier.height(12.dp))
+            SignaturePlate(strings)
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "${strings.versionLabel} ${BuildConfig.VERSION_NAME}",
@@ -227,6 +238,59 @@ fun SettingsScreen(
             )
         }
         Spacer(Modifier.height(30.dp))
+    }
+}
+
+@Composable
+private fun SignaturePlate(strings: AppStrings) {
+    val visual = com.glassmusic.app.ui.theme.LocalVisualPrefs.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(
+                        Color(0xFF7DD3FC).copy(alpha = 0.28f),
+                        Color(visual.accentColor).copy(alpha = 0.16f),
+                        Color(0xFFC084FC).copy(alpha = 0.28f),
+                    ),
+                ),
+                androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.28f), androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .background(Color(0xFF8CCFFF), androidx.compose.foundation.shape.CircleShape)
+                    .border(2.dp, Color.White.copy(alpha = 0.6f), androidx.compose.foundation.shape.CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("♪", color = Color(0xFF061018), style = MaterialTheme.typography.headlineMedium)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("GLASS MUSIC", style = MaterialTheme.typography.titleLarge, color = GlassColors.TextPrimary)
+                Text(strings.signatureTagline, style = MaterialTheme.typography.bodySmall, color = GlassColors.TextSecondary)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(strings.aboutCredit, style = MaterialTheme.typography.titleSmall, color = GlassColors.TextPrimary)
+            Box(
+                modifier = Modifier
+                    .background(Color.White.copy(alpha = 0.14f), androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .border(1.dp, Color.White.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text(strings.signatureLabel, style = MaterialTheme.typography.labelSmall, color = GlassColors.TextPrimary)
+            }
+        }
     }
 }
 

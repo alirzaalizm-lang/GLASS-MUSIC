@@ -89,6 +89,14 @@ fun GlassMusicApp(
         vm.setLibraryLoadState(libraryState)
     }
 
+    var lastAppliedLanguage by remember { mutableStateOf(settings.language) }
+    LaunchedEffect(settings.language) {
+        if (settings.language != lastAppliedLanguage) {
+            lastAppliedLanguage = settings.language
+            activity.applyLanguage(settings.language)
+        }
+    }
+
     // Home-screen preference is applied once settings have loaded and the user has not yet
     // navigated within this activity instance.
     var screen by rememberSaveable { mutableStateOf<AppScreen?>(null) }
@@ -128,7 +136,8 @@ fun GlassMusicApp(
             GlassBackground {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
                     Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                        if (isLandscape && settings.display.autoRotate) {
+                        val showLandscape = (isLandscape && settings.display.autoRotate) || settings.display.landscapeAlwaysOn
+                        if (showLandscape) {
                             LandscapeNowPlaying(
                                 playback = playback,
                                 strings = strings,
@@ -227,10 +236,7 @@ fun GlassMusicApp(
                                     AppScreen.SETTINGS -> SettingsScreen(
                                         settings = settings,
                                         strings = strings,
-                                        onLanguage = { language ->
-                                            vm.setLanguage(language)
-                                            activity.applyLanguage(language)
-                                        },
+                                        onLanguage = { language -> vm.setLanguage(language) },
                                         onVisual = vm::setVisual,
                                         onLighting = vm::updateLighting,
                                         onDisplay = vm::updateDisplay,

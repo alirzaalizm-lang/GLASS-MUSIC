@@ -14,6 +14,7 @@
 *.keystore
 *.jks
 # Local environment
+/keystore/
 .env
 # Test / tooling output
 /app/schemas/

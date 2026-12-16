@@ -8,13 +8,13 @@ A premium, offline-first Android music player with realistic frosted-glass UI, a
 
 - **Offline only**: no INTERNET permission, no accounts, no tracking, no ads, no network code.
 - **Local library**: MediaStore scanning for all songs, artists, albums, recently played/added, favorites, and playlists. Playlist/favorite removal never touches original audio files.
-- **Playback**: Media3 ExoPlayer + MediaSessionService with media notification, lock-screen and Bluetooth controls, audio focus, noisy-headset handling, playback restore, queue management.
+- **Playback**: Media3 ExoPlayer + MediaSessionService with media notification, lock-screen and Bluetooth controls, audio focus, noisy-headset handling, non-autoplaying playback/queue restore, 15-second progress persistence, queue management.
 - **Album-art lighting**: dominant-color extraction from artwork drives animated ambient lights behind the glass panels, with intensity/speed/visibility/color/effect controls and an on/off switch.
 - **Real glass system**: layered glass cards, edge highlights, reflections, configurable transparency, frost, blur, corner roundness, animation speed/intensity, glow, lighting movement, and typography scale.
 - **Theme Studio**: Dark Glass, Crystal Glass, Liquid Glass quick themes; live preview; full advanced controls; save/apply/delete custom themes.
 - **Four control styles**: Minimal Rounded, Cinematic Center Play, Futuristic Illuminated, Combined.
 - **Equalizer**: exposes only device-supported bands and effects (Equalizer, BassBoost, Virtualizer), built-in Flat/Bass/Vocal presets, saved custom profiles.
-- **Landscape cinematic mode**: dedicated landscape layout with large artwork, clock, progress, controls, visualizer, queue; preserves song/position/queue across rotation; rotation behavior configurable.
+- **Landscape cinematic mode**: dedicated landscape layout with large artwork, clock, progress, controls, visualizer, queue; preserves song/position/queue across rotation; automatic rotation or always-on landscape mode in Settings.
 - **Settings**: visual glass cards for Appearance, Theme Studio, Equalizer, Dynamic Lighting, Glass Effects, Display & Landscape, Language, Playback, Music Library, Privacy & About.
 - **Home screen choice**: Now Playing, Library, Dashboard, or Custom Home; preference restored on launch.
 - **Languages**: complete English and Persian (فارسی) strings, RTL/LTR layout switching.
@@ -46,6 +46,16 @@ Requirements: JDK 17, Android SDK (compileSdk 35). Gradle wrapper 8.14.3 is incl
 ```
 
 If your environment blocks Google Maven / Maven Central, run the build in Android Studio or a network-enabled Gradle environment.
+
+## Signature
+
+**Created & Designed by Alireza**
+
+![GLASS MUSIC signature](docs/assets/glass-music-signature.png)
+
+The signature artwork, vector source and in-app About plate are documented in
+[`docs/SIGNATURE.md`](docs/SIGNATURE.md). Release signing setup is documented in
+[`docs/SIGNING.md`](docs/SIGNING.md) — no keys or secrets are committed.
 
 ## Privacy & security notes
 

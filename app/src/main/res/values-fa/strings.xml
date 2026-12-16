@@ -2,6 +2,8 @@
     <string name="app_name">گلس موزیک</string>
     <string name="tagline">آفلاین · شیشه مات · موسیقی تو</string>
     <string name="about_credit">طراحی و ساخت توسط علیرضا</string>
+    <string name="signature_label">امضا</string>
+    <string name="signature_tagline">آفلاین · شیشه مات · پخش‌کننده حرفه‌ای</string>
     <string name="nav_now_playing">در حال پخش</string>
     <string name="nav_library">کتابخانه</string>
     <string name="nav_theme_studio">استودیو تم</string>

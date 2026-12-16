@@ -67,7 +67,9 @@ class GlassMusicService : MediaSessionService() {
                 PlaybackStateHolder.update {
                     it.copy(isBuffering = playbackState == Player.STATE_BUFFERING)
                 }
-                syncSnapshotFromPlayer(player)
+                if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) {
+                    syncSnapshotFromPlayer(player)
+                }
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -97,10 +99,10 @@ class GlassMusicService : MediaSessionService() {
 
             override fun onPlayerError(error: PlaybackException) {
                 val message = when {
-                    error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> "The audio file is missing."
-                    error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "Unsupported audio format."
-                    error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> "The audio file cannot be read."
-                    else -> "This track could not be played."
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> getString(R.string.error_missing_files)
+                    error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> getString(R.string.error_unsupported_format)
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> getString(R.string.error_missing_files)
+                    else -> getString(R.string.error_playback)
                 }
                 PlaybackStateHolder.setError(message)
             }
@@ -135,6 +137,7 @@ class GlassMusicService : MediaSessionService() {
             .build()
 
         attachSessionOnce()
+        startProgressPersistence(player)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -142,6 +145,8 @@ class GlassMusicService : MediaSessionService() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player
         if (player != null && !player.playWhenReady) {
+            stopSelf()
+        } else if (player == null) {
             stopSelf()
         }
     }
@@ -152,6 +157,18 @@ class GlassMusicService : MediaSessionService() {
         mediaSession = null
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    private fun startProgressPersistence(player: Player) {
+        serviceScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(15_000L)
+                val id = player.currentMediaItem?.mediaId?.toLongOrNull() ?: continue
+                val pos = player.currentPosition.coerceAtLeast(0)
+                val app = application as GlassMusicApplication
+                app.settingsRepository.saveLastPlayed(id, pos)
+            }
+        }
     }
 
     private fun attachSessionOnce() {

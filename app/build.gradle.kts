@@ -18,6 +18,19 @@ android {
         vectorDrawables.useSupportLibrary = true
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("GLASS_MUSIC_KEYSTORE") ?: "keystore/glass-music-release.jks"
+            val storeFileValue = rootProject.file(keystorePath)
+            if (storeFileValue.exists()) {
+                storeFile = storeFileValue
+                storePassword = System.getenv("GLASS_MUSIC_STORE_PASSWORD")
+                keyAlias = System.getenv("GLASS_MUSIC_KEY_ALIAS") ?: "glass-music"
+                keyPassword = System.getenv("GLASS_MUSIC_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -26,6 +39,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            val releaseKeystore = rootProject.file(System.getenv("GLASS_MUSIC_KEYSTORE") ?: "keystore/glass-music-release.jks")
+            if (releaseKeystore.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

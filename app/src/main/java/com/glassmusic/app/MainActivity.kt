@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.os.LocaleList
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,20 +16,19 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.glassmusic.app.data.media.LibraryLoadState
 import com.glassmusic.app.model.AppLanguage
-import com.glassmusic.app.model.HomeScreen
 import com.glassmusic.app.playback.SongStore
-import com.glassmusic.app.playback.PlayerController
 import com.glassmusic.app.ui.GlassMusicApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
 
     private var hasAudioPermission by mutableStateOf(false)
     private var libraryState by mutableStateOf<LibraryLoadState>(LibraryLoadState.Loading)
+    private var playbackRestored = false
 
-    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        val granted = results[requiredAudioPermission()] ?: hasAudioPermission()
         hasAudioPermission = granted
         if (granted) refreshLibrary() else libraryState = LibraryLoadState.PermissionRequired
     }
@@ -53,14 +51,14 @@ class MainActivity : ComponentActivity() {
             refreshLibrary()
         } else {
             libraryState = LibraryLoadState.PermissionRequired
-            permissionLauncher.launch(requiredAudioPermission())
+            requestPermissions()
         }
         setContent {
             GlassMusicApp(
                 activity = this,
                 hasAudioPermission = hasAudioPermission,
                 libraryState = libraryState,
-                onRequestPermission = { permissionLauncher.launch(requiredAudioPermission()) },
+                onRequestPermission = { requestPermissions() },
                 onRefreshLibrary = { refreshLibrary() },
             )
         }
@@ -82,7 +80,16 @@ class MainActivity : ComponentActivity() {
         config.setLocale(locale)
         config.setLayoutDirection(locale)
         resources.updateConfiguration(config, resources.displayMetrics)
-        // Runtime Compose strings update immediately; activity configuration follows.
+        // Recreate so notification channel names, framework strings and Configuration match.
+        recreate()
+    }
+
+    private fun requestPermissions() {
+        val permissions = buildList {
+            add(requiredAudioPermission())
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        permissionLauncher.launch(permissions.toTypedArray())
     }
 
     private fun readSavedLanguage(context: Context): AppLanguage {
@@ -107,7 +114,21 @@ class MainActivity : ComponentActivity() {
             libraryState = result
             if (result is LibraryLoadState.Loaded) {
                 SongStore.sync(result.songs)
+                restorePlaybackIfNeeded()
             }
+        }
+    }
+
+    private fun restorePlaybackIfNeeded() {
+        if (playbackRestored) return
+        val app = application as GlassMusicApplication
+        lifecycleScope.launch {
+            val settings = app.settingsRepository.settings.first()
+            if (!settings.playback.restoreOnLaunch || settings.lastSongId <= 0) return@launch
+            val song = SongStore.get(settings.lastSongId) ?: return@launch
+            playbackRestored = true
+            app.playerController.connect()
+            app.playerController.restorePlayback(song, settings.lastPositionMs)
         }
     }
 }

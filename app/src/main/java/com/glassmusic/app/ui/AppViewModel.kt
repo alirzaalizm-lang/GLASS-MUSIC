@@ -170,8 +170,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun next() = app.playerController.next()
     fun previous() = app.playerController.previous()
     fun seekTo(ms: Long) = app.playerController.seekTo(ms)
-    fun toggleShuffle() = app.playerController.toggleShuffle()
-    fun cycleRepeat() = app.playerController.cycleRepeat()
+    fun toggleShuffle() {
+        val next = !playback.value.shuffle
+        app.playerController.toggleShuffle()
+        viewModelScope.launch { app.settingsRepository.updatePlayback { it.copy(shuffle = next) } }
+    }
+
+    fun cycleRepeat() {
+        val next = when (playback.value.repeatMode) {
+            0 -> 1
+            1 -> 2
+            else -> 0
+        }
+        app.playerController.cycleRepeat()
+        viewModelScope.launch { app.settingsRepository.updatePlayback { it.copy(repeatMode = next) } }
+    }
     fun addToQueue(song: Song) = app.playerController.addToQueue(song)
     fun removeFromQueue(index: Int) = app.playerController.removeFromQueue(index)
     fun clearQueue() = app.playerController.clearQueue()

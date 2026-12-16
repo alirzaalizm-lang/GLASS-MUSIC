@@ -12,6 +12,8 @@ data class AppStrings(
     val appName get() = if (fa) "گلس موزیک" else "GLASS MUSIC"
     val tagline get() = if (fa) "آفلاین · شیشه مات · موسیقی تو" else "Offline first · frosted glass · your music"
     val aboutCredit get() = if (fa) "طراحی و ساخت توسط علیرضا" else "Created & Designed by Alireza"
+    val signatureLabel get() = if (fa) "امضا" else "SIGNATURE"
+    val signatureTagline get() = if (fa) "آفلاین · شیشه مات · پخش‌کننده حرفه‌ای" else "Offline · Frosted Glass · Premium Player"
     val nowPlaying get() = if (fa) "در حال پخش" else "Now Playing"
     val library get() = if (fa) "کتابخانه" else "Library"
     val themeStudio get() = if (fa) "استودیو تم" else "Theme Studio"

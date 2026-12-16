@@ -2,6 +2,8 @@
     <string name="app_name">GLASS MUSIC</string>
     <string name="tagline">Offline first · frosted glass · your music</string>
     <string name="about_credit">Created &amp; Designed by Alireza</string>
+    <string name="signature_label">SIGNATURE</string>
+    <string name="signature_tagline">Offline · Frosted Glass · Premium Player</string>
     <string name="nav_now_playing">Now Playing</string>
     <string name="nav_library">Library</string>
     <string name="nav_theme_studio">Theme Studio</string>
