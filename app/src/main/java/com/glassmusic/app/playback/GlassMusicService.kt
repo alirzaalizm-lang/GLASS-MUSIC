@@ -133,6 +133,28 @@ class GlassMusicService : MediaSessionService() {
                 override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
                     syncSnapshotFromPlayer(session.player)
                 }
+
+                override fun onPlaybackResumption(
+                    mediaSession: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+                    val snapshot = PlaybackStateHolder.snapshot()
+                    val queue = snapshot.currentQueue.ifEmpty {
+                        listOfNotNull(snapshot.currentSong)
+                    }
+                    if (queue.isEmpty()) {
+                        return Futures.immediateFuture(
+                            MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L),
+                        )
+                    }
+                    val items = queue.map { it.toMediaItem() }
+                    val startIndex = if (snapshot.currentQueue.isEmpty()) 0
+                    else snapshot.currentIndex.coerceIn(0, snapshot.currentQueue.lastIndex)
+                    val position = snapshot.positionMs.coerceAtLeast(0L)
+                    return Futures.immediateFuture(
+                        MediaSession.MediaItemsWithStartPosition(items, startIndex, position),
+                    )
+                }
             })
             .build()
 

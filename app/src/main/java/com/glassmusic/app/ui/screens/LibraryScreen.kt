@@ -261,7 +261,7 @@ fun LibraryScreen(
                                 }
                             }
                             LibraryTab.RECENTLY_PLAYED -> SongList(
-                                songs = state.recentSongs.ifEmpty { state.recentlyAdded },
+                                songs = state.recentSongs,
                                 strings = strings,
                                 favoriteIds = favoriteIds,
                                 currentSongId = currentSongId,

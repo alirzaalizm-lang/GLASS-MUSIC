@@ -1,9 +1,7 @@
 package com.glassmusic.app.ui.theme
 
 import android.graphics.BitmapFactory
-import android.net.Uri
 import android.os.Build
-import android.provider.MediaStore
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,23 +34,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.glassmusic.app.model.Song
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 fun GlassCard(
@@ -65,24 +58,9 @@ fun GlassCard(
     val radius = cornerRadius ?: (14.dp + 18.dp * visual.cornerRoundness)
     val alpha = visual.glassTransparency.coerceIn(0.25f, 0.9f)
     val shape = RoundedCornerShape(radius)
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val blurRadiusPx = with(density) { (visual.backgroundBlur * 18f).coerceAtLeast(0.1f).dp.toPx() }
     Box(
         modifier = modifier
             .clip(shape)
-            .then(
-                if (Build.VERSION.SDK_INT >= 31) {
-                    Modifier.graphicsLayer {
-                        renderEffect = android.graphics.RenderEffect.createBlurEffect(
-                            blurRadiusPx,
-                            blurRadiusPx,
-                            android.graphics.Shader.TileMode.CLAMP,
-                        )
-                        clip = true
-                        shape = RoundedCornerShape(radius)
-                    }
-                } else Modifier
-            )
             .background(
                 Brush.verticalGradient(
                     listOf(
@@ -102,6 +80,28 @@ fun GlassCard(
                 shape = shape,
             ),
     ) {
+        // Frost texture layer: subtle speckled highlights controlled by frostIntensity.
+        if (visual.frostIntensity > 0.01f) {
+            Canvas(Modifier.matchParentSize()) {
+                val density = visual.frostIntensity.coerceIn(0f, 1f)
+                val step = 14f
+                var y = 6f
+                var row = 0
+                while (y < size.height) {
+                    var x = if (row % 2 == 0) 5f else 12f
+                    while (x < size.width) {
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.05f * density),
+                            radius = 1.1f,
+                            center = Offset(x, y),
+                        )
+                        x += step
+                    }
+                    y += step
+                    row++
+                }
+            }
+        }
         if (visual.glassReflections > 0.02f) {
             Canvas(Modifier.matchParentSize()) {
                 drawLine(
@@ -130,6 +130,13 @@ fun GlassButton(
 ) {
     val visual = LocalVisualPrefs.current
     val accent = tint ?: Color(visual.accentColor)
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by androidx.compose.foundation.interaction.collectIsPressedAsState(interactionSource)
+    val pressScale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 120),
+        label = "glassButtonPress",
+    )
     val bg = if (highlighted) {
         Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.5f)))
     } else {
@@ -138,6 +145,10 @@ fun GlassButton(
     Box(
         modifier = modifier
             .size(size)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(CircleShape)
             .background(bg, CircleShape)
             .border(
@@ -146,7 +157,13 @@ fun GlassButton(
                 CircleShape,
             )
             .then(
-                if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier,
+                if (enabled) {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                    )
+                } else Modifier,
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -211,11 +228,31 @@ fun GlassBackground(
     val lighting = LocalLightingPrefs.current
     val playback = LocalPlaybackSnapshot.current
     val accent = Color(visual.accentColor)
-    val lightPrimary = Color(lighting.primaryColor)
-    val lightSecondary = Color(lighting.secondaryColor)
+    val targetPrimary = if (lighting.colorMode == com.glassmusic.app.model.LightingColorMode.MANUAL) {
+        Color(lighting.primaryColor)
+    } else {
+        playback.dominantColor?.let { Color(it) } ?: Color(lighting.primaryColor)
+    }
+    val targetSecondary = if (lighting.colorMode == com.glassmusic.app.model.LightingColorMode.MANUAL) {
+        Color(lighting.secondaryColor)
+    } else {
+        playback.secondaryColor?.let { Color(it) } ?: Color(lighting.secondaryColor)
+    }
+    val colorTransitionMs = (1400 - 900 * visual.animationSpeed.coerceIn(0f, 1f)).toInt().coerceIn(300, 1600)
+    val primary by androidx.compose.animation.animateColorAsState(
+        targetValue = targetPrimary,
+        animationSpec = androidx.compose.animation.core.tween(colorTransitionMs),
+        label = "ambientPrimary",
+    )
+    val secondary by androidx.compose.animation.animateColorAsState(
+        targetValue = targetSecondary,
+        animationSpec = androidx.compose.animation.core.tween(colorTransitionMs),
+        label = "ambientSecondary",
+    )
     val animated = remember { androidx.compose.animation.core.Animatable(0f) }
-    if (visual.animationStrength() > 0.01f) {
-        LaunchedEffect(lighting.enabled, lighting.speed, visual.animationSpeed) {
+    val motionStrength = visual.animationStrength()
+    if (motionStrength > 0.01f && lighting.enabled) {
+        LaunchedEffect(lighting.enabled, lighting.speed, visual.animationSpeed, visual.animationIntensity) {
             val duration = (18000 - 12000 * lighting.speed.coerceIn(0f, 1f)).toInt().coerceIn(4000, 26000)
             while (true) {
                 animated.animateTo(1f, androidx.compose.animation.core.tween(duration, easing = androidx.compose.animation.core.LinearEasing))
@@ -226,10 +263,10 @@ fun GlassBackground(
     val t = animated.value
     val phase1 = kotlin.math.sin(t * Math.PI * 2).toFloat()
     val phase2 = kotlin.math.cos(t * Math.PI * 2).toFloat()
-    val artworkPrimary = playback.dominantColor?.let { Color(it) } ?: lightPrimary
-    val artworkSecondary = playback.secondaryColor?.let { Color(it) } ?: lightSecondary
-    val lightingAlpha = if (lighting.enabled) lighting.intensity * lighting.visibility * 0.42f else 0f
-    val movement = visual.lightingMovement.coerceIn(0f, 1f)
+    val lightingAlpha = if (lighting.enabled) {
+        (lighting.intensity * lighting.visibility * 0.42f).coerceIn(0f, 0.6f)
+    } else 0f
+    val movement = (visual.lightingMovement * 0.55f + visual.animationIntensity * 0.45f).coerceIn(0f, 1f)
 
     Box(
         modifier = modifier
@@ -244,34 +281,37 @@ fun GlassBackground(
             Canvas(Modifier.matchParentSize()) {
                 val base = size.minDimension * 0.62f
                 val offset1 = base * 0.55f * movement
+                val center1 = Offset(size.width * 0.22f + phase1 * offset1, size.height * 0.2f + phase2 * offset1)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(artworkPrimary.copy(alpha = lightingAlpha), Color.Transparent),
-                        center = Offset(size.width * 0.22f + phase1 * offset1, size.height * 0.2f + phase2 * offset1),
+                        listOf(primary.copy(alpha = lightingAlpha), Color.Transparent),
+                        center = center1,
                         radius = base,
                     ),
                     radius = base,
-                    center = Offset(size.width * 0.22f + phase1 * offset1, size.height * 0.2f + phase2 * offset1),
+                    center = center1,
                 )
                 val center2 = Offset(size.width * 0.78f - phase2 * offset1, size.height * 0.7f + phase1 * offset1)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(artworkSecondary.copy(alpha = lightingAlpha * 0.9f), Color.Transparent),
+                        listOf(secondary.copy(alpha = lightingAlpha * 0.9f), Color.Transparent),
                         center = center2,
                         radius = base * 0.9f,
                     ),
                     radius = base * 0.9f,
                     center = center2,
                 )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(accent.copy(alpha = lightingAlpha * 0.35f), Color.Transparent),
-                        center = Offset(size.width * 0.5f, size.height * 0.55f),
+                if (lighting.effects) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(accent.copy(alpha = lightingAlpha * 0.35f), Color.Transparent),
+                            center = Offset(size.width * 0.5f, size.height * 0.55f),
+                            radius = base * 0.7f,
+                        ),
                         radius = base * 0.7f,
-                    ),
-                    radius = base * 0.7f,
-                    center = Offset(size.width * 0.5f, size.height * 0.55f),
-                )
+                        center = Offset(size.width * 0.5f, size.height * 0.55f),
+                    )
+                }
             }
         }
         content()
@@ -286,12 +326,11 @@ fun SongArtwork(
     song: Song?,
     modifier: Modifier = Modifier,
     cornerRadius: Dp? = null,
-    showShadow: Boolean = true,
 ) {
     val visual = LocalVisualPrefs.current
     val radius = cornerRadius ?: (18.dp + 22.dp * visual.cornerRoundness)
     val shape = RoundedCornerShape(radius)
-    val model = song?.artworkUri ?: song?.uri
+    val model = song?.artworkUri
     Box(
         modifier = modifier
             .clip(shape)
@@ -308,14 +347,15 @@ fun SongArtwork(
         contentAlignment = Alignment.Center,
     ) {
         if (model != null) {
-            AsyncImage(
+            coil.compose.SubcomposeAsyncImage(
                 model = model,
                 contentDescription = song?.title ?: "Album artwork",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
+                loading = { DefaultArtworkGlyph() },
+                error = { DefaultArtworkGlyph() },
             )
-        }
-        if (song == null) {
+        } else {
             DefaultArtworkGlyph()
         }
     }
@@ -329,13 +369,32 @@ private fun DefaultArtworkGlyph() {
             .size(72.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.08f))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape),
+            .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(34.dp)) {
-            val c = Color(visual.accentColor).copy(alpha = 0.9f)
-            drawCircle(color = c, radius = size.minDimension * 0.42f, style = Stroke(width = 3.5f))
-            drawCircle(color = c, radius = size.minDimension * 0.12f)
+        Canvas(Modifier.size(38.dp)) {
+            val c = Color(visual.accentColor).copy(alpha = 0.95f)
+            val stemWidth = size.width * 0.13f
+            val stemLeft = size.width * 0.58f
+            drawLine(
+                color = c,
+                start = Offset(stemLeft, size.height * 0.12f),
+                end = Offset(stemLeft, size.height * 0.72f),
+                strokeWidth = stemWidth,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            )
+            drawLine(
+                color = c,
+                start = Offset(stemLeft, size.height * 0.14f),
+                end = Offset(size.width * 0.88f, size.height * 0.3f),
+                strokeWidth = stemWidth,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            )
+            drawOval(
+                color = c,
+                topLeft = Offset(size.width * 0.18f, size.height * 0.56f),
+                size = Size(size.width * 0.46f, size.height * 0.32f),
+            )
         }
     }
 }

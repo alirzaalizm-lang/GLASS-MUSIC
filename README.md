@@ -10,7 +10,7 @@ A premium, offline-first Android music player with realistic frosted-glass UI, a
 - **Local library**: MediaStore scanning for all songs, artists, albums, recently played/added, favorites, and playlists. Playlist/favorite removal never touches original audio files.
 - **Playback**: Media3 ExoPlayer + MediaSessionService with media notification, lock-screen and Bluetooth controls, audio focus, noisy-headset handling, non-autoplaying playback/queue restore, 15-second progress persistence, queue management.
 - **Album-art lighting**: dominant-color extraction from artwork drives animated ambient lights behind the glass panels, with intensity/speed/visibility/color/effect controls and an on/off switch.
-- **Real glass system**: layered glass cards, edge highlights, reflections, configurable transparency, frost, blur, corner roundness, animation speed/intensity, glow, lighting movement, and typography scale.
+- **Real glass system**: layered glass cards, frosted-speckle texture, edge highlights, reflections, press-animated controls, configurable transparency, frost, blur, corner roundness, animation speed/intensity, glow, lighting movement, and typography scale.
 - **Theme Studio**: Dark Glass, Crystal Glass, Liquid Glass quick themes; live preview; full advanced controls; save/apply/delete custom themes.
 - **Four control styles**: Minimal Rounded, Cinematic Center Play, Futuristic Illuminated, Combined.
 - **Equalizer**: exposes only device-supported bands and effects (Equalizer, BassBoost, Virtualizer), built-in Flat/Bass/Vocal presets, saved custom profiles.

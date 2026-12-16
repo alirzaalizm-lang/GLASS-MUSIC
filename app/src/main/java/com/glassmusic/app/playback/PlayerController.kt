@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class PlayerController(private val context: Context) {
 
@@ -24,11 +25,13 @@ class PlayerController(private val context: Context) {
     private var controller: MediaController? = null
     private var connecting = false
     private var pendingPlay: PendingPlay? = null
+    private var progressJob: kotlinx.coroutines.Job? = null
 
     private data class PendingPlay(
         val songs: List<Song>,
         val startIndex: Int,
         val startPositionMs: Long,
+        val autoPlay: Boolean = true,
     )
 
     val snapshot: kotlinx.coroutines.flow.StateFlow<PlaybackSnapshot> get() = PlaybackStateHolder.state
@@ -62,7 +65,11 @@ class PlayerController(private val context: Context) {
                 PlaybackStateHolder.update { it.copy(isConnected = true) }
                 pendingPlay?.let { pending ->
                     pendingPlay = null
-                    c.playSongs(pending.songs, pending.startIndex, pending.startPositionMs)
+                    if (pending.autoPlay) {
+                        c.playSongs(pending.songs, pending.startIndex, pending.startPositionMs)
+                    } else {
+                        c.loadSongWithoutAutoPlay(pending.songs.first(), pending.startPositionMs)
+                    }
                 }
             } catch (_: Exception) {
                 PlaybackStateHolder.update { it.copy(isConnected = false) }
@@ -104,6 +111,18 @@ class PlayerController(private val context: Context) {
                 syncFromController(c)
             }
 
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(
+                        Player.EVENT_MEDIA_ITEM_TRANSITION,
+                        Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_PLAYBACK_STATE_CHANGED,
+                        Player.EVENT_IS_PLAYING_CHANGED,
+                    )
+                ) {
+                    syncFromController(c)
+                }
+            }
+
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                 PlaybackStateHolder.update { it.copy(positionMs = newPosition.positionMs.coerceAtLeast(0)) }
             }
@@ -119,7 +138,8 @@ class PlayerController(private val context: Context) {
             }
         })
         syncFromController(c)
-        scope.launch {
+        progressJob?.cancel()
+        progressJob = scope.launch {
             while (true) {
                 val current = controller ?: break
                 val duration = current.duration
@@ -251,26 +271,13 @@ class PlayerController(private val context: Context) {
 
     fun restorePlayback(song: Song, positionMs: Long) {
         SongStore.put(song)
-        val item = song.toMediaItem()
         val c = controller
         if (c == null) {
-            pendingPlay = PendingPlay(listOf(song), 0, positionMs)
+            pendingPlay = PendingPlay(listOf(song), 0, positionMs, autoPlay = false)
             connect()
             return
         }
-        // Restore queue/position without unexpectedly auto-playing on app launch.
-        c.setMediaItem(item, positionMs)
-        c.prepare()
-        PlaybackStateHolder.update {
-            it.copy(
-                currentSong = song,
-                currentQueue = listOf(song),
-                currentIndex = 0,
-                positionMs = positionMs.coerceAtLeast(0),
-                durationMs = song.durationMs,
-                isPlaying = false,
-            )
-        }
+        c.loadSongWithoutAutoPlay(song, positionMs)
     }
 
     fun togglePlayPauseAtIndex(index: Int) {
@@ -284,8 +291,28 @@ class PlayerController(private val context: Context) {
     }
 
     fun release() {
+        progressJob?.cancel()
+        progressJob = null
         controller?.release()
         controller = null
+        connecting = false
+        pendingPlay = null
+    }
+
+    private fun MediaController.loadSongWithoutAutoPlay(song: Song, positionMs: Long) {
+        setMediaItem(song.toMediaItem(), positionMs.coerceAtLeast(0L))
+        prepare()
+        PlaybackStateHolder.update {
+            it.copy(
+                currentSong = song,
+                currentQueue = listOf(song),
+                currentIndex = 0,
+                positionMs = positionMs.coerceAtLeast(0),
+                durationMs = song.durationMs,
+                isPlaying = false,
+                errorMessage = null,
+            )
+        }
     }
 
     private fun MediaController.playSongs(songs: List<Song>, startIndex: Int, startPositionMs: Long) {
