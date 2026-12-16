@@ -63,7 +63,8 @@ class EqualizerManager(private val context: Context) {
             val maxMb = range[1].toInt()
             val bandCount = eq.numberOfBands.toInt()
             val bands = (0 until bandCount).map { i ->
-                val band = eq.getBand(i.toShort())
+                // Equalizer.getBand(int frequency) takes the band index as an int.
+                val band = eq.getBand(i).toShort()
                 EqualizerBand(
                     index = i,
                     centerFreqHz = eq.getCenterFreq(band).let { if (it > 0) it / 1000 else 0 },
