@@ -68,12 +68,12 @@ class GlassMusicService : MediaSessionService() {
                     it.copy(isBuffering = playbackState == Player.STATE_BUFFERING)
                 }
                 if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) {
-                    syncSnapshotFromPlayer(player)
+                    syncSnapshotFromPlayer(player, player.audioSessionId)
                 }
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                syncSnapshotFromPlayer(player)
+                syncSnapshotFromPlayer(player, player.audioSessionId)
                 mediaItem?.mediaId?.toLongOrNull()?.let { id ->
                     SongStore.get(id)?.let { song ->
                         val repo = (application as GlassMusicApplication).userLibraryRepository
@@ -213,7 +213,10 @@ class GlassMusicService : MediaSessionService() {
         }
     }
 
-    private fun syncSnapshotFromPlayer(player: Player) {
+    private fun syncSnapshotFromPlayer(
+        player: Player,
+        audioSessionId: Int = PlaybackStateHolder.snapshot().audioSessionId,
+    ) {
         val currentItem = player.currentMediaItem
         val songId = currentItem?.mediaId?.toLongOrNull()
         val song = songId?.let { SongStore.get(it) }
@@ -234,13 +237,13 @@ class GlassMusicService : MediaSessionService() {
                 durationMs = duration,
                 shuffle = player.shuffleModeEnabled,
                 repeatMode = player.repeatMode,
-                audioSessionId = player.audioSessionId.takeIf { id -> id > 0 } ?: 0,
+                audioSessionId = audioSessionId.takeIf { id -> id > 0 } ?: 0,
                 isBuffering = player.playbackState == Player.STATE_BUFFERING,
                 errorMessage = null,
             )
         }
-        if (player.audioSessionId > 0) {
-            equalizerManager.attachAudioSession(player.audioSessionId)
+        if (audioSessionId > 0) {
+            equalizerManager.attachAudioSession(audioSessionId)
         }
         song?.let { current ->
             val app = application as GlassMusicApplication

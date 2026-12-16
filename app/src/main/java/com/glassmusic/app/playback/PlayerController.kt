@@ -174,7 +174,7 @@ class PlayerController(private val context: Context) {
                 shuffle = c.shuffleModeEnabled,
                 repeatMode = c.repeatMode,
                 isPlaying = c.isPlaying,
-                audioSessionId = c.audioSessionId.takeIf { id -> id > 0 } ?: it.audioSessionId,
+                audioSessionId = it.audioSessionId,
                 errorMessage = null,
             )
         }
