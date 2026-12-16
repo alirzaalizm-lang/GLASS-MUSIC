@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -55,6 +56,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     val savedThemes: StateFlow<List<SavedTheme>> = app.settingsRepository.savedThemes
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** True once the persisted settings have been read, so startup routing can use real values. */
+    val settingsLoaded: StateFlow<Boolean> = app.settingsRepository.settings
+        .map { true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val libraryLoad = MutableStateFlow<LibraryLoadState>(LibraryLoadState.Loading)
     private val selectedTab = MutableStateFlow(com.glassmusic.app.model.LibraryTab.ALL_SONGS)
@@ -104,18 +110,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             libraryLoad.value = LibraryLoadState.Loading
             val result = scanner.scan()
-            libraryLoad.value = result
+            // Register songs before publishing the Loaded state so the combined UI state can
+            // resolve favorites/queue entries on its very first emission.
             if (result is LibraryLoadState.Loaded) {
                 SongStore.sync(result.songs)
             }
+            libraryLoad.value = result
         }
     }
 
     fun setLibraryLoadState(state: LibraryLoadState) {
-        libraryLoad.value = state
         if (state is LibraryLoadState.Loaded) {
             SongStore.sync(state.songs)
         }
+        libraryLoad.value = state
     }
 
     fun selectTab(tab: com.glassmusic.app.model.LibraryTab) {

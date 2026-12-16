@@ -47,13 +47,13 @@ import com.glassmusic.app.MainActivity
 import com.glassmusic.app.data.media.LibraryLoadState
 import com.glassmusic.app.model.LibraryTab
 import com.glassmusic.app.ui.components.LandscapeNowPlaying
-import com.glassmusic.app.ui.components.QueueSheet
 import com.glassmusic.app.ui.localization.AppStrings
 import com.glassmusic.app.ui.screens.CustomHomeScreen
 import com.glassmusic.app.ui.screens.DashboardScreen
 import com.glassmusic.app.ui.screens.EqualizerScreen
 import com.glassmusic.app.ui.screens.LibraryScreen
 import com.glassmusic.app.ui.screens.NowPlayingScreen
+import com.glassmusic.app.ui.screens.QueueSheet
 import com.glassmusic.app.ui.screens.SettingsScreen
 import com.glassmusic.app.ui.screens.ThemeStudioScreen
 import com.glassmusic.app.ui.theme.GlassBackground
@@ -79,6 +79,7 @@ fun GlassMusicApp(
     val app = LocalContext.current.applicationContext as GlassMusicApplication
     val settings by vm.settings.collectAsState()
     val savedThemes by vm.savedThemes.collectAsState()
+    val settingsLoaded by vm.settingsLoaded.collectAsState()
     val library by vm.libraryState.collectAsState()
     val playback by vm.playback.collectAsState()
     val equalizer by vm.equalizerState.collectAsState()
@@ -101,8 +102,8 @@ fun GlassMusicApp(
     // navigated within this activity instance.
     var screen by rememberSaveable { mutableStateOf<AppScreen?>(null) }
     var userNavigated by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (!userNavigated && screen == null) {
+    LaunchedEffect(settingsLoaded, settings.home.startScreen) {
+        if (settingsLoaded && !userNavigated && screen == null) {
             screen = when (settings.home.startScreen) {
                 com.glassmusic.app.model.HomeScreen.LIBRARY -> AppScreen.LIBRARY
                 com.glassmusic.app.model.HomeScreen.DASHBOARD -> AppScreen.DASHBOARD

@@ -6,6 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -132,7 +134,7 @@ fun GlassButton(
     val visual = LocalVisualPrefs.current
     val accent = tint ?: Color(visual.accentColor)
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by androidx.compose.foundation.interaction.collectIsPressedAsState(interactionSource)
+    val pressed by interactionSource.collectIsPressedAsState()
     val pressScale by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (pressed) 0.92f else 1f,
         animationSpec = androidx.compose.animation.core.tween(durationMillis = 120),
@@ -352,7 +354,6 @@ fun SongArtwork(
             coil.compose.SubcomposeAsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current)
                     .data(artworkModel ?: fallbackModel)
-                    .fallback(fallbackModel)
                     .crossfade(true)
                     .build(),
                 contentDescription = song?.title ?: "Album artwork",
@@ -406,13 +407,13 @@ private fun DefaultArtworkGlyph() {
 }
 
 @Composable
-fun TimeText(ms: Long, modifier: Modifier = Modifier): Text {
+fun TimeText(ms: Long, modifier: Modifier = Modifier) {
     val totalSec = (ms.coerceAtLeast(0L)) / 1000
     val hours = totalSec / 3600
     val minutes = (totalSec % 3600) / 60
     val seconds = totalSec % 60
     val text = if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
-    return Text(
+    Text(
         text = text,
         modifier = modifier,
         style = MaterialTheme.typography.labelSmall,

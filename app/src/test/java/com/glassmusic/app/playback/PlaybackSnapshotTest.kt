@@ -5,7 +5,12 @@ import com.glassmusic.app.model.Song
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class PlaybackSnapshotTest {
     @Test fun emptySnapshotHasNoNavigationTargets() {
         val snapshot = PlaybackSnapshot()

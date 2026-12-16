@@ -3,7 +3,12 @@ package com.glassmusic.app.playback
 import com.glassmusic.app.model.Song
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class PlaybackKeyTest {
     @Test fun keyIncludesTitleArtistAndAlbum() {
         val a = song(1L, "Title", "Artist", "Album")

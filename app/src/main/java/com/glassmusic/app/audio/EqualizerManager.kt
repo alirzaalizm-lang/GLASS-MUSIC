@@ -2,6 +2,7 @@ package com.glassmusic.app.audio
 
 import android.content.Context
 import android.media.audiofx.BassBoost
+import android.os.Build
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
 import androidx.datastore.core.DataStore
@@ -31,10 +32,19 @@ class EqualizerManager(private val context: Context) {
     private val _state = MutableStateFlow(EqualizerUiState())
     val state: StateFlow<EqualizerUiState> = _state.asStateFlow()
 
-    private val listener = object : android.media.audiofx.AudioEffect.OnControlStatusChangeListener {
-        override fun onControlStatusChange(effect: android.media.audiofx.AudioEffect?, controlGranted: Boolean) {
-            if (!controlGranted) {
-                _state.value = _state.value.copy(enabled = false)
+    // AudioEffect#setControlStatusListener and its listener interface only exist on API 28+.
+    // All references to them live in the nested Api28Helper so API 26/27 devices never resolve them.
+    private fun installControlStatusListener(effect: android.media.audiofx.AudioEffect) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        Api28Helper.install(effect) {
+            _state.value = _state.value.copy(enabled = false)
+        }
+    }
+
+    private object Api28Helper {
+        fun install(effect: android.media.audiofx.AudioEffect, onDenied: () -> Unit) {
+            effect.setControlStatusListener { _, controlGranted ->
+                if (!controlGranted) onDenied()
             }
         }
     }
@@ -46,7 +56,7 @@ class EqualizerManager(private val context: Context) {
         try {
             val eq = Equalizer(0, audioSessionId)
             equalizer = eq
-            eq.setControlStatusListener(listener)
+            installControlStatusListener(eq)
 
             val range = eq.bandLevelRange
             val minMb = range[0].toInt()
@@ -63,10 +73,10 @@ class EqualizerManager(private val context: Context) {
                 )
             }
             val bass = runCatching { BassBoost(0, audioSessionId) }.getOrNull()
-            bass?.setControlStatusListener(listener)
+            bass?.let { installControlStatusListener(it) }
             bassBoost = bass
             val virt = runCatching { Virtualizer(0, audioSessionId) }.getOrNull()
-            virt?.setControlStatusListener(listener)
+            virt?.let { installControlStatusListener(it) }
             virtualizer = virt
 
             _state.value = _state.value.copy(
@@ -80,7 +90,7 @@ class EqualizerManager(private val context: Context) {
                 virtualizerStrength = virt?.getRoundedStrength()?.toInt() ?: 0,
                 maxVirtualizerStrength = virt?.getStrengthSupported()?.let { if (it) 1000 else 0 } ?: 0,
             )
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             releaseEffects()
             _state.value = _state.value.copy(supported = false, bands = emptyList())
         }

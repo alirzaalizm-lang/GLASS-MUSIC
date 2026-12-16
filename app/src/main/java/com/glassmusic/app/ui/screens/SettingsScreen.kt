@@ -49,7 +49,6 @@ import com.glassmusic.app.ui.theme.GlassCard
 import com.glassmusic.app.ui.theme.GlassColors
 import com.glassmusic.app.ui.theme.GlassPill
 import com.glassmusic.app.ui.theme.SectionTitle
-import com.glassmusic.app.ui.theme.SliderSetting
 
 @Composable
 fun SettingsScreen(
@@ -91,7 +90,7 @@ fun SettingsScreen(
 
         SettingsCard(strings.soundSection, Icons.Filled.Equalizer) {
             Text(
-                strings.equalizer + " · " + settings.language.name,
+                strings.equalizer,
                 style = MaterialTheme.typography.bodyMedium,
                 color = GlassColors.TextSecondary,
             )

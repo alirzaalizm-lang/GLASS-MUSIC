@@ -72,8 +72,11 @@ class MainActivity : ComponentActivity() {
     }
 
     fun applyLanguage(language: AppLanguage) {
-        getSharedPreferences("glass_music_app", MODE_PRIVATE)
-            .edit()
+        val prefs = getSharedPreferences("glass_music_app", MODE_PRIVATE)
+        // Base context is already configured from these prefs in attachBaseContext; skipping
+        // when the value matches prevents an endless recreate loop after the first switch.
+        if (prefs.getString("language", null) == language.tag) return
+        prefs.edit()
             .putString("language", language.tag)
             .apply()
         val locale = java.util.Locale.forLanguageTag(language.tag)

@@ -29,7 +29,7 @@ app/src/main/java/com/glassmusic/app/
   data/settings/SettingsRepository (DataStore), settings models
   model/        Song, Playlist, enums
   playback/     GlassMusicService (MediaSessionService), PlayerController,
-                PlaybackStateHolder, MediaButtonReceiver, SongStore
+                PlaybackStateHolder, SongStore
   ui/           Compose screens, components, theme, localization, artwork analysis
 app/src/main/res/values/     English strings
 app/src/main/res/values-fa/  Persian strings
@@ -38,7 +38,7 @@ app/src/test/                JVM unit tests
 
 ## Build
 
-Requirements: JDK 17, Android SDK (compileSdk 35). Gradle wrapper 8.14.3 is included.
+Requirements: JDK 17, Android SDK (compileSdk 35). Gradle wrapper 8.9 is included.
 
 ```bash
 ./gradlew assembleDebug
@@ -46,6 +46,17 @@ Requirements: JDK 17, Android SDK (compileSdk 35). Gradle wrapper 8.14.3 is incl
 ```
 
 If your environment blocks Google Maven / Maven Central, run the build in Android Studio or a network-enabled Gradle environment.
+
+### Installable APK via GitHub Actions
+
+Every push runs [`.github/workflows/android.yml`](.github/workflows/android.yml), which builds the
+debug APK, runs the unit tests, and publishes the APK to the rolling `ci-debug` prerelease:
+
+1. Open the **Actions** tab and wait for the latest **Android CI** run to finish.
+2. Download the APK from either the run's artifacts (`glass-music-debug-apk`) or the
+   [`ci-debug` release](../../releases/tag/ci-debug) → `glass-music-debug.apk`.
+3. Transfer the APK to the phone and allow "Install unknown apps" for your file manager, then open it.
+   The debug build is signed with the standard Android debug key, so it installs without extra setup.
 
 ## Signature
 

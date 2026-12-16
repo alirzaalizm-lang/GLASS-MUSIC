@@ -124,7 +124,7 @@ class GlassMusicService : MediaSessionService() {
                 override fun onAddMediaItems(
                     mediaSession: MediaSession,
                     controller: MediaSession.ControllerInfo,
-                    mediaItems: MutableList<MediaItem>,
+                    mediaItems: List<MediaItem>,
                 ): ListenableFuture<List<MediaItem>> {
                     val resolved = mediaItems.map { item -> resolveMediaItem(item) }
                     return Futures.immediateFuture(resolved)
