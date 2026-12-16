@@ -51,7 +51,10 @@ If your environment blocks Google Maven / Maven Central, run the build in Androi
 
 **Created & Designed by Alireza**
 
-![GLASS MUSIC signature](docs/assets/glass-music-signature.png)
+<p align="center">
+  <img src="docs/assets/glass-music-app-icon.png" width="220" alt="GLASS MUSIC app icon" />
+  <img src="docs/assets/glass-music-signature.png" width="420" alt="GLASS MUSIC signature" />
+</p>
 
 The signature artwork, vector source and in-app About plate are documented in
 [`docs/SIGNATURE.md`](docs/SIGNATURE.md). Release signing setup is documented in

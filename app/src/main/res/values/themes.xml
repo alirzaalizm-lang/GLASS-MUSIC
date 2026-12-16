@@ -9,7 +9,7 @@
 
     <style name="Theme.GlassMusic.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/launcher_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_full</item>
         <item name="postSplashScreenTheme">@style/Theme.GlassMusic</item>
     </style>
 </resources>
