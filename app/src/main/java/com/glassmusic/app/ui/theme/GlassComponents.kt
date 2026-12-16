@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -330,7 +331,8 @@ fun SongArtwork(
     val visual = LocalVisualPrefs.current
     val radius = cornerRadius ?: (18.dp + 22.dp * visual.cornerRoundness)
     val shape = RoundedCornerShape(radius)
-    val model = song?.artworkUri
+    val artworkModel = song?.artworkUri
+    val fallbackModel = song?.uri
     Box(
         modifier = modifier
             .clip(shape)
@@ -346,9 +348,13 @@ fun SongArtwork(
             .border(1.dp, Color.White.copy(alpha = 0.14f * visual.edgeHighlights), shape),
         contentAlignment = Alignment.Center,
     ) {
-        if (model != null) {
+        if (artworkModel != null || fallbackModel != null) {
             coil.compose.SubcomposeAsyncImage(
-                model = model,
+                model = coil.request.ImageRequest.Builder(LocalContext.current)
+                    .data(artworkModel ?: fallbackModel)
+                    .fallback(fallbackModel)
+                    .crossfade(true)
+                    .build(),
                 contentDescription = song?.title ?: "Album artwork",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
